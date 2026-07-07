@@ -1,0 +1,296 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>personalised-ai-os-with-voice-assistant — command center</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A1220;--panel:#101B2E;--panel2:#0D1626;--line:#1D2B45;
+  --ink:#E8EEF9;--muted:#7E8DA8;--blue:#2F6FDB;--cyan:#3BD6E8;
+  --amber:#E8A33B;--green:#3BC98A;--red:#E86A5E;
+  --orb1:#2F6FDB;--orb2:#3BD6E8;
+}
+[data-theme=light]{
+  --bg:#F5F8FD;--panel:#FFFFFF;--panel2:#EDF2FA;--line:#D7E0EF;
+  --ink:#101826;--muted:#5A6A85;--blue:#2456B8;--cyan:#0FA8BC;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;height:100vh;display:flex;flex-direction:column;transition:background .3s,color .3s}
+h1,h2,h3,.label,button{font-family:"Space Grotesk",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line)}
+header h1{font-size:16px;font-weight:700;letter-spacing:.04em}
+header .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+header .sp{flex:1}
+.iconbtn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer;font-size:13px}
+.iconbtn:hover{border-color:var(--blue)}
+main{flex:1;display:grid;grid-template-columns:200px 1fr 460px;min-height:0}
+/* ── left rail ── */
+nav{border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:6px}
+nav .label{font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin:8px 6px 2px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:none;color:var(--ink);padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px}
+nav button:hover,nav button.active{background:var(--panel2)}
+nav button.active{outline:1px solid var(--line)}
+nav .sp{flex:1}
+nav .intg{display:flex;align-items:center;justify-content:space-between}
+nav .st{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+nav .st.on{background:var(--green)}
+/* ── center ── */
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:24px;position:relative;min-height:0}
+.viewtitle{position:absolute;top:16px;left:22px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#orbwrap{display:flex;flex-direction:column;align-items:center;gap:16px;cursor:pointer;user-select:none}
+#orb{width:min(300px,34vh);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--orb1) 22%,transparent),transparent 60%),var(--panel)}
+#orb::before,#orb::after{content:"";position:absolute;inset:-3px;border-radius:50%;
+  background:conic-gradient(from var(--a,0deg),var(--orb1),var(--orb2),transparent 65%,var(--orb1));
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 0);
+  animation:spin 6s linear infinite}
+#orb::after{inset:-14px;opacity:.28;animation-duration:11s;animation-direction:reverse}
+@keyframes spin{to{--a:360deg}}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+#orb .core{width:56%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--orb2),var(--orb1) 75%);
+  filter:saturate(1.1);transition:transform .12s ease;box-shadow:0 0 60px color-mix(in srgb,var(--orb1) 45%,transparent)}
+#orb[data-state=listening] .core{animation:pulse 1.1s ease-in-out infinite}
+#orb[data-state=thinking]::before{animation-duration:1.4s}
+#orb[data-state=speaking] .core{animation:pulse .5s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.09)}}
+#state{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+#transcript{max-width:520px;min-height:22px;text-align:center;color:var(--ink);font-size:15px}
+.composer{width:min(640px,90%);}
+.composer textarea{width:100%;resize:none;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--ink);
+  padding:12px 90px 12px 14px;font:inherit;min-height:48px;max-height:200px;transition:min-height .2s}
+.composer textarea:focus{outline:none;border-color:var(--blue);min-height:110px}
+.composer{position:relative}
+.composer .send{position:absolute;right:8px;bottom:8px;background:var(--blue);border:none;color:#fff;border-radius:10px;padding:7px 14px;cursor:pointer;font-weight:600}
+/* ── right panels ── */
+.right{display:grid;grid-template-columns:1fr 1fr;border-left:1px solid var(--line);min-height:0}
+.panel{padding:14px;overflow:auto;border-left:1px solid var(--line)}
+.panel:first-child{border-left:none}
+.panel h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.group{margin-bottom:16px}
+.group h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.group h3 .n{font-family:ui-monospace,monospace;color:var(--muted);font-weight:400}
+.g-ongoing h3{color:var(--cyan)}.g-pending h3{color:var(--amber)}.g-completed h3{color:var(--green)}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:7px;cursor:pointer;font-size:14px;display:flex;gap:9px;align-items:center}
+.task:hover{border-color:var(--blue)}
+.task.sel{border-color:var(--cyan)}
+.task .bar{width:3px;align-self:stretch;border-radius:2px}
+.g-ongoing .bar{background:var(--cyan)}.g-pending .bar{background:var(--amber)}.g-completed .bar{background:var(--green)}
+.g-completed .task{opacity:.55;text-decoration:line-through}
+.task .acts{margin-left:auto;display:flex;gap:4px}
+.task .acts button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px}
+.task .acts button:hover{color:var(--ink)}
+.sub{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin-bottom:7px;font-size:14px}
+.sub input{accent-color:var(--cyan);margin-top:3px}
+.sub.done{opacity:.5;text-decoration:line-through}
+.addrow{display:flex;gap:6px;margin-top:8px}
+.addrow input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;font:inherit}
+.addrow button{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:0 12px;cursor:pointer}
+.empty{color:var(--muted);font-size:13px;padding:8px 2px}
+progress{width:100%;height:6px;margin-bottom:12px;accent-color:var(--cyan)}
+#viewbody{width:min(640px,92%);max-height:38vh;overflow:auto;font-family:ui-monospace,monospace;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:none;white-space:pre-wrap}
+@media(max-width:1100px){main{grid-template-columns:64px 1fr 340px}.right{grid-template-columns:1fr}nav button span.txt,nav .label{display:none}}
+</style></head><body data-theme="dark">
+<header>
+  <span class="dot" id="health"></span><h1>personalised-ai-os-with-voice-assistant</h1>
+  <span class="sp"></span>
+  <button class="iconbtn" id="themeBtn">◐ theme</button>
+</header>
+<main>
+  <nav>
+    <span class="label">Views</span>
+    <button data-view="assistant" class="active">🎙 <span class="txt">Assistant</span></button>
+    <button data-view="schedule">🗓 <span class="txt">Schedule</span></button>
+    <button data-view="costs">💠 <span class="txt">Costs</span></button>
+    <span class="label">Search</span>
+    <button data-view="brain">🧠 <span class="txt">Second brain</span></button>
+    <button id="webSearch">🌐 <span class="txt">Web search</span></button>
+    <button id="ghSearch">🔎 <span class="txt">GitHub / community</span></button>
+    <span class="sp"></span>
+    <span class="label">Integrations</span>
+    <button class="intg" data-intg="github">⌥ <span class="txt">GitHub</span><span class="st" id="st-github"></span></button>
+    <button class="intg" data-intg="slack"># <span class="txt">Slack</span><span class="st" id="st-slack"></span></button>
+    <button class="intg" data-intg="gmail">✉ <span class="txt">Gmail</span><span class="st" id="st-gmail"></span></button>
+  </nav>
+
+  <section class="center">
+    <span class="viewtitle" id="viewtitle">Assistant</span>
+    <div id="orbwrap" title="Tap to talk (or hold Space)">
+      <div id="orb" data-state="idle"><div class="core"></div></div>
+      <div id="state">idle — tap orb or hold space</div>
+      <div id="transcript"></div>
+    </div>
+    <pre id="viewbody"></pre>
+    <div class="composer">
+      <textarea id="box" placeholder="Type a command… (add task fix login bug · search embrace sdk · status)"></textarea>
+      <button class="send" id="sendBtn">Send</button>
+    </div>
+  </section>
+
+  <section class="right">
+    <div class="panel">
+      <h2>Tasks</h2>
+      <div class="group g-ongoing"><h3>Ongoing <span class="n" id="n-ongoing"></span></h3><div id="l-ongoing"></div></div>
+      <div class="group g-pending"><h3>Pending <span class="n" id="n-pending"></span></h3><div id="l-pending"></div></div>
+      <div class="group g-completed"><h3>Completed <span class="n" id="n-completed"></span></h3><div id="l-completed"></div></div>
+      <div class="addrow"><input id="newTask" placeholder="New task…"><button id="addTask">+</button></div>
+    </div>
+    <div class="panel">
+      <h2 id="subTitle">Breakdown</h2>
+      <progress id="subProg" value="0" max="1" hidden></progress>
+      <div id="subs"><div class="empty">Select an ongoing task to see its subtasks.</div></div>
+      <div class="addrow" id="subAdd" hidden><input id="newSub" placeholder="New subtask…"><button id="addSub">+</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const api=async(p,o)=>{const r=await fetch(p,o);const j=await r.json().catch(()=>({}));
+  if(!r.ok){$("#transcript").textContent="⚠ "+(j.error||r.status);throw new Error(j.error||r.status)}return j};
+let tasks=[],sel=null;
+
+/* theme */
+const applyTheme=t=>{document.body.dataset.theme=t;localStorage.setItem("theme",t)};
+applyTheme(localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));
+$("#themeBtn").onclick=()=>applyTheme(document.body.dataset.theme==="dark"?"light":"dark");
+
+/* tasks */
+async function loadTasks(){tasks=await api("/api/tasks");renderTasks()}
+function renderTasks(){
+  for(const st of["ongoing","pending","completed"]){
+    const list=tasks.filter(t=>t.status===st);
+    $("#n-"+st).textContent=list.length;
+    $("#l-"+st).innerHTML=list.map(t=>`
+      <div class="task ${sel===t.id?"sel":""}" data-id="${t.id}">
+        <span class="bar"></span><span>${esc(t.title)}</span>
+        <span class="acts">
+          ${st!=="completed"?`<button data-a="advance" title="${st==="pending"?"start":"complete"}">${st==="pending"?"▶":"✓"}</button>`:""}
+          <button data-a="del" title="delete">✕</button>
+        </span>
+      </div>`).join("")||`<div class="empty">none</div>`;
+  }
+  renderSubs();
+}
+function renderSubs(){
+  const t=tasks.find(x=>x.id===sel&&x.status==="ongoing");
+  $("#subTitle").textContent=t?`Breakdown — ${t.title}`:"Breakdown";
+  $("#subAdd").hidden=!t;$("#subProg").hidden=!t||!t.subtasks.length;
+  if(!t){$("#subs").innerHTML=`<div class="empty">Select an ongoing task to see its subtasks.</div>`;return}
+  const done=t.subtasks.filter(s=>s.done).length;
+  $("#subProg").value=t.subtasks.length?done/t.subtasks.length:0;
+  $("#subs").innerHTML=t.subtasks.map((s,i)=>`
+    <label class="sub ${s.done?"done":""}"><input type="checkbox" data-i="${i}" ${s.done?"checked":""}>${esc(s.title)}</label>`
+  ).join("")||`<div class="empty">No subtasks yet — add the first one below.</div>`;
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+document.addEventListener("click",async e=>{
+  const task=e.target.closest(".task");
+  if(task){
+    const id=task.dataset.id,a=e.target.dataset.a;
+    if(a==="del")await api("/api/tasks/"+id,{method:"DELETE"});
+    else if(a==="advance")await api("/api/tasks/"+id+"/advance",{method:"POST"});
+    else sel=id;
+    return loadTasks();
+  }
+});
+$("#addTask").onclick=async()=>{const v=$("#newTask").value.trim();if(!v)return;
+  await api("/api/tasks",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:v})});
+  $("#newTask").value="";loadTasks()};
+$("#subs").addEventListener("change",async e=>{
+  await api(`/api/tasks/${sel}/subtasks/${e.target.dataset.i}/toggle`,{method:"POST"});loadTasks()});
+$("#addSub").onclick=async()=>{const v=$("#newSub").value.trim();if(!v)return;
+  await api(`/api/tasks/${sel}/subtasks`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:v})});
+  $("#newSub").value="";loadTasks()};
+
+/* command routing (text + voice share this) */
+function stripWake(text){
+  const name=(A.assistantName||"").toLowerCase();
+  const re=new RegExp(`^(hey|hi|hello|ok|okay|yo)?[\\s,]*${name}[\\s,!.?]*`,"i");
+  return name&&re.test(text.toLowerCase())?text.replace(re,"").trim():null;
+}
+async function runCommand(text){
+  text=text.trim();if(!text)return;
+  const woken=stripWake(text);
+  if(woken!==null){
+    if(woken===""){ // pure wake phrase → acknowledge and listen, don't queue
+      const r=vary([`Yes${A.userName?", "+A.userName:""}?`,"Listening.","Go ahead.","I'm here."]);
+      $("#transcript").textContent=r;speak(r);
+      setTimeout(startListen,900);return;
+    }
+    text=woken; // "hey Zuzu add task x" → route "add task x"
+  }
+  say("thinking");
+  const m=text.toLowerCase();
+  let reply;
+  if(/^(thanks|thank you|great|nice|perfect)[\s!.]*$/.test(m)){reply=vary(["Anytime.","Of course.","That's the job."]);$("#transcript").textContent=reply;speak(reply);return}
+  if(/^(who are you|what are you|what can you do)/.test(m)){reply=`I'm ${A.assistantName}, your OS. Tasks, second-brain search, status — or say anything else and I'll queue it for Claude.`;$("#transcript").textContent=reply;speak(reply);return}
+  if(/^(stop|cancel|quiet|shut up)[\s!.]*$/.test(m)){speechSynthesis&&speechSynthesis.cancel();say("idle");$("#transcript").textContent="";return}
+  if(m.startsWith("add task ")){await api("/api/tasks",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({title:text.slice(9)})});reply=vary(["On the board.","Added. I'd start it before it goes stale.","Task's in."]);loadTasks()}
+  else if(m.startsWith("search ")){const r=await api("/api/search?q="+encodeURIComponent(text.slice(7)));showView("Second brain",r.map(x=>x.score+"  "+x.path).join("\n")||"no hits");reply=r.length?`${r.length} hits — top one's on screen.`:"Nothing in the brain on that. Want me to note it?"}
+  else if(m==="status"){const r=await api("/api/health");reply=vary(["All systems green.","Healthy. Version "+r.version+"."])}
+  else{const r=await api("/api/command",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text})});reply=r.reply}
+  $("#transcript").textContent=reply;speak(reply);
+}
+$("#sendBtn").onclick=()=>{runCommand($("#box").value);$("#box").value=""};
+$("#box").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#sendBtn").click()}});
+
+/* persona */
+let A={assistantName:"Friday",userName:""};
+const hour=new Date().getHours(),tod=hour<5?"night":hour<12?"morning":hour<17?"afternoon":"evening";
+const vary=a=>a[Math.floor(Math.random()*a.length)];
+function greet(){const g=`Good ${tod}${A.userName?", "+A.userName:""}. ${vary(["Ready when you are.","Systems are up.","What are we building?"])}`;
+  $("#transcript").textContent=g;speak(g)}
+
+/* voice — Web Speech API */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec,listening=false;
+function say(state){$("#orb").dataset.state=state;$("#state").textContent=state}
+let voice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices();
+  voice=vs.find(v=>/premium|enhanced|natural/i.test(v.name)&&v.lang.startsWith("en"))
+      ||vs.find(v=>/Samantha|Daniel|Google UK English Male|Google US English/.test(v.name))
+      ||vs.find(v=>v.lang.startsWith("en"))||null}
+if("speechSynthesis"in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t){if(!("speechSynthesis"in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  if(voice)u.voice=voice;u.rate=1.04;u.pitch=0.95;
+  u.onstart=()=>say("speaking");u.onend=()=>say("idle");speechSynthesis.speak(u)}
+function startListen(){
+  if(!SR){$("#state").textContent="voice not supported in this browser — use the text box";return}
+  if(listening)return;listening=true;
+  speechSynthesis&&speechSynthesis.cancel(); /* barge-in: user talks, assistant yields */
+  say("listening");
+  rec=new SR();rec.interimResults=true;rec.lang="en-IN";
+  rec.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");$("#transcript").textContent=t;
+    if(e.results[e.results.length-1].isFinal){stopListen();runCommand(t)}};
+  rec.onerror=()=>{stopListen()};rec.onend=()=>{listening=false;if($("#orb").dataset.state==="listening")say("idle")};
+  rec.start();
+}
+function stopListen(){listening=false;try{rec&&rec.stop()}catch{}}
+$("#orbwrap").onclick=()=>listening?stopListen():startListen();
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&e.target.tagName!=="TEXTAREA"&&e.target.tagName!=="INPUT"){e.preventDefault();startListen()}});
+document.addEventListener("keyup",e=>{if(e.code==="Space")stopListen()});
+
+/* left rail views */
+async function showView(name,body){$("#viewtitle").textContent=name;$("#viewbody").style.display=body?"block":"none";$("#viewbody").textContent=body||""}
+document.querySelectorAll("nav [data-view]").forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll("nav [data-view]").forEach(x=>x.classList.toggle("active",x===b));
+  const v=b.dataset.view;
+  if(v==="assistant")return showView("Assistant","");
+  if(v==="schedule"){const s=await api("/api/sessions");return showView("Schedule — recent sessions",s.join("\n")||"no sessions yet")}
+  if(v==="costs"){const c=await api("/api/costs");return showView("Costs",JSON.stringify(c,null,2))}
+  if(v==="brain")return showView("Second brain","Type:  search <query>  in the box below.");
+});
+$("#webSearch").onclick=()=>{const q=prompt("Web search:");if(q)open("https://duckduckgo.com/?q="+encodeURIComponent(q))};
+$("#ghSearch").onclick=()=>{const q=prompt("GitHub / community search:");if(q)open("https://github.com/search?q="+encodeURIComponent(q)+"&type=repositories")};
+
+/* integrations */
+async function loadIntegrations(){const s=await api("/api/integrations");
+  for(const k of["github","slack","gmail"])$("#st-"+k).classList.toggle("on",!!s[k]?.configured)}
+document.querySelectorAll("[data-intg]").forEach(b=>b.onclick=async()=>{
+  const r=await api("/api/integrations/"+b.dataset.intg+"/test",{method:"POST"});
+  showView("Integration — "+b.dataset.intg,JSON.stringify(r,null,2));loadIntegrations()});
+
+/* boot */
+api("/api/health").then(h=>{A=h;$("#health").style.background="var(--green)";document.title=A.assistantName+" — command center";setTimeout(greet,600)}).catch(()=>$("#health").style.background="var(--red)");
+loadTasks();loadIntegrations();
+</script></body></html>

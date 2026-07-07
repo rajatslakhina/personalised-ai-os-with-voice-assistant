@@ -1,0 +1,31 @@
+{
+  "name": "personalised-ai-os-with-voice-assistant",
+  "version": "1.0.3",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "bin": {
+    "personalised-ai-os": "packages/cli/src/index.js",
+    "paios": "packages/cli/src/index.js"
+  },
+  "scripts": {
+    "setup": "node packages/cli/src/index.js init",
+    "setup:recommended": "node packages/cli/src/index.js init --recommended --yes",
+    "daemon": "node packages/daemon/src/server.js",
+    "sync": "node packages/memory-bridge/src/sync.js",
+    "doctor": "node packages/cli/src/index.js doctor",
+    "onboard": "node packages/cli/src/index.js onboard",
+    "passwd": "node packages/cli/src/index.js passwd",
+    "login:github": "node packages/cli/src/index.js login github",
+    "bootstrap": "bash bootstrap.sh",
+    "devtools": "node packages/cli/src/index.js devtools",
+    "bench": "node packages/memory-bridge/src/bench.js",
+    "test": "node --test test/suite.test.js",
+    "release-check": "npm test && node packages/memory-bridge/src/bench.js 500 && echo RELEASE-CHECK PASSED"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

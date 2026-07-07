@@ -1,0 +1,15 @@
+# Model routing — CLI/login mode (default): no API keys required.
+# Each route names the CLI + model; Claude Code is the orchestrator and
+# shells out to other CLIs only at explicit pipeline points.
+mode: cli
+routes:
+  planning-architecture:  { cli: claude, model: opus }        # /model opus
+  coding-default:         { cli: claude, model: sonnet }
+  security-review:        { cli: claude, model: fable }
+  adversarial-review:     { cli: claude, model: fable }
+  escalation:             { cli: gemini }                     # different family (ADR-0004)
+  coding-alt-opinion:     { cli: codex }                      # codex exec "<prompt>"
+  media-generation:       { cli: gemini }
+# api mode (optional): fill ~/.paios/env/*.env and set mode: api to run
+# headless/CI without interactive logins.
+user-override: always

@@ -1,0 +1,60 @@
+# personalised-ai-os-with-voice-assistant — upstream manifest
+# All third-party content is fetched at INSTALL TIME from these repos,
+# pinned to commits. Nothing is vendored into this repo (clean licensing,
+# easy updates: bump pin → re-run install.sh).
+version: 0.1.0
+upstreams:
+  best-practice:
+    repo: https://github.com/shanraisshan/claude-code-best-practice
+    pin: main            # reference-only; not installed. Cited in docs/.
+    role: design-reference
+  ecc:
+    repo: https://github.com/affaan-m/everything-claude-code
+    pin: main            # TODO: pin to commit SHA on first install
+    role: execution-skills
+    take:                # cherry-picked; do NOT install all 277 skills
+      - skills/plan
+      - skills/tdd
+      - skills/code-review
+      - skills/security-scan
+      - skills/e2e
+  gstack:
+    repo: https://github.com/garrytan/gstack
+    pin: main
+    role: governance-council
+    take:
+      - skills/plan-ceo-review
+      - skills/plan-eng-review
+      - skills/plan-design-review
+      - skills/plan-devex-review
+      - skills/spec
+      - skills/qa
+      - skills/ship
+      - skills/retro
+  caveman:
+    repo: https://github.com/JuliusBrussee/caveman
+    pin: main
+    role: token-economy
+    take: [all]
+    note: disabled for /interview and plan documents (see CLAUDE.md)
+  karpathy-skills:
+    repo: https://github.com/multica-ai/andrej-karpathy-skills
+    pin: main
+    role: coding-principles
+    note: principles re-implemented in .claude/skills/karpathy-guidelines
+          (own words, attributed); upstream fetched for reference only.
+  ruflo:
+    repo: https://github.com/ruvnet/ruflo
+    pin: main
+    role: optional-plugins   # ADR-0001 — plugins only, no full init
+    take:
+      - plugins/cost-tracker
+      - plugins/security-audit
+    optional: true
+ownership:               # exactly ONE owner per concern (ADR-0002)
+  memory: 5-layer hooks + Obsidian vault
+  token-economy: caveman
+  governance: gstack review suite + adversarial-reviewer agent
+  execution: ECC picks
+  coding-behavior: karpathy-guidelines
+  model-routing: router/model-routing.yaml
