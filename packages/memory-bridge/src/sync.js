@@ -4,9 +4,23 @@
 // pruned. Full rebuild only on first run or --full.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 
-const CFGP = path.join(os.homedir(), ".paios", "config.json");
-const CFG = JSON.parse(fs.readFileSync(CFGP, "utf8"));
-const INDEX = path.join(os.homedir(), ".paios", "index.json");
+// Paths are resolved per call, not once at import. Two reasons, both real:
+//   1. Importing a module must not do I/O. The previous version read the config
+//      at module scope, so `import`ing this file threw ENOENT on any machine
+//      that had not run the installer yet — which is every fresh checkout, and
+//      therefore every CI run.
+//   2. `os.homedir()` follows $HOME, so resolving late lets a test point HOME at
+//      a sandbox and have the index land there instead of in the real one.
+const paiosDir = () => path.join(os.homedir(), ".paios");
+const configPath = () => path.join(paiosDir(), "config.json");
+const indexPath = () => path.join(paiosDir(), "index.json");
+
+// Missing config is a normal state before `npm run setup`, not an error: callers
+// that pass an explicit vault do not need it at all.
+export function loadConfig() {
+  try { return JSON.parse(fs.readFileSync(configPath(), "utf8")); } catch { return {}; }
+}
+
 const tokenize = (s) => s.toLowerCase().match(/[a-z0-9_\-\.]{2,}/g) ?? [];
 
 function walk(d, out = []) {
@@ -18,7 +32,9 @@ function walk(d, out = []) {
   return out;
 }
 
-export function buildIndex(vault = CFG.vault, { full = false } = {}) {
+export function buildIndex(vault = loadConfig().vault, { full = false } = {}) {
+  if (!vault) throw new Error("no vault configured — pass one explicitly or run: npm run setup");
+  const INDEX = indexPath();
   const t0 = performance.now();
   let prev = { docs: {}, };
   if (!full) { try { prev = JSON.parse(fs.readFileSync(INDEX, "utf8")); } catch {} }
@@ -42,15 +58,24 @@ export function buildIndex(vault = CFG.vault, { full = false } = {}) {
 }
 
 function atomicWrite(file, data) {
+  // Create the directory first. Previously this could not fail, because the
+  // module refused to load at all unless ~/.paios/config.json already existed —
+  // the crash was masking the fact that nothing here ever created the folder.
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = file + ".tmp";
   fs.writeFileSync(tmp, data);
   fs.renameSync(tmp, file);   // rename is atomic on the same volume
 }
 
-let cache = null, cacheMtime = 0;   // in-process cache (daemon reuse)
+// in-process cache (daemon reuse). Keyed by path as well as mtime, so a HOME
+// change invalidates it instead of silently serving another home's index.
+let cache = null, cacheMtime = 0, cachePath = "";
 export function loadIndex() {
+  const INDEX = indexPath();
   const m = fs.statSync(INDEX).mtimeMs;
-  if (!cache || m !== cacheMtime) { cache = JSON.parse(fs.readFileSync(INDEX, "utf8")); cacheMtime = m; }
+  if (!cache || m !== cacheMtime || INDEX !== cachePath) {
+    cache = JSON.parse(fs.readFileSync(INDEX, "utf8")); cacheMtime = m; cachePath = INDEX;
+  }
   return cache;
 }
 
