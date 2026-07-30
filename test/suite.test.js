@@ -15,6 +15,10 @@ let daemon;
 const api = (p, opt = {}) => fetch(`http://127.0.0.1:${PORT}${p}`, opt);
 
 before(async () => {
+  // Child processes get HOME via `env`, but modules imported *into this process*
+  // read `os.homedir()`, which follows this process's own $HOME. Without this the
+  // suite wrote to the real ~/.paios — the opposite of what the header claims.
+  process.env.HOME = HOME;
   cli(["init", "--recommended", "--yes", "--skip-upstreams"]);
   cli(["onboard"], "Test User\nDev\nswift, typescript\nstyle\ngoals\nEdith\ntrunk\ngates\npractices\nProjA\n" + path.join(HOME, "dev/proja") + "\nswift\n\n\n\n\n\n");
   daemon = spawn("node", [path.join(ROOT, "packages/daemon/src/server.js")], { env: { ...env, PORT: String(PORT) } });
@@ -51,7 +55,6 @@ test("stackmd: augments (not replaces) existing config, idempotent", async () =>
 });
 test("index: incremental + search", async () => {
   const { buildIndex, search } = await import(path.join(ROOT, "packages/memory-bridge/src/sync.js"));
-  // sync.js reads config at import from real HOME env of THIS process — pass vault explicitly
   const vault = path.join(HOME, "ObsidianVault");
   const full = buildIndex(vault, { full: true });
   assert.ok(full.notes >= 3);
