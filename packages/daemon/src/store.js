@@ -1,10 +1,14 @@
 // Tiny JSON persistence for tasks + integrations + command inbox.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
-const DIR = path.join(os.homedir(), ".paios");
-const file = (n) => path.join(DIR, n);
+// Resolved per call rather than once at import: `os.homedir()` follows $HOME,
+// and binding it at module scope meant an in-process import during tests wrote
+// to the developer's REAL ~/.paios — including a password hash from the auth
+// test — despite the suite claiming a sandbox HOME.
+const dir = () => path.join(os.homedir(), ".paios");
+const file = (n) => path.join(dir(), n);
 export const readJSON = (n, fallback) => { try { return JSON.parse(fs.readFileSync(file(n), "utf8")); } catch { return fallback; } };
 export const writeJSON = (n, v) => {
-  fs.mkdirSync(DIR, { recursive: true });
+  fs.mkdirSync(dir(), { recursive: true });
   const f = file(n), tmp = f + ".tmp";
   fs.writeFileSync(tmp, JSON.stringify(v, null, 2));
   fs.renameSync(tmp, f);  // atomic — a crash mid-write can't corrupt state
